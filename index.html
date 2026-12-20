@@ -1,0 +1,2219 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ANGLE DOMINO // 角度ドミノ</title>
+<style>
+  :root {
+    --bg-void: #030812;
+    --bg-panel: rgba(8, 20, 42, 0.88);
+    --bg-card: rgba(10, 26, 54, 0.92);
+    --cyan: #00f0ff;
+    --amber: #ffaa00;
+    --magenta: #ff2a85;
+    --emerald: #00ff9d;
+    --gold: #ffe047;
+    --text-main: #e6f7ff;
+    --text-sub: #7ca8c9;
+    --border-cyber: rgba(0, 240, 255, 0.35);
+    --font-ui: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background-color: var(--bg-void);
+    color: var(--text-main);
+    font-family: var(--font-ui);
+  }
+
+  .cyber-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background:
+      radial-gradient(circle at 50% 20%, rgba(0, 240, 255, 0.12) 0%, transparent 55%),
+      radial-gradient(circle at 80% 85%, rgba(255, 42, 133, 0.08) 0%, transparent 50%),
+      linear-gradient(180deg, #02060f 0%, #051126 60%, #030812 100%);
+    pointer-events: none;
+  }
+
+  .cyber-grid {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(0, 240, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 240, 255, 0.06) 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0.9) 20%, transparent 85%);
+    -webkit-mask-image: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0.9) 20%, transparent 85%);
+    pointer-events: none;
+  }
+
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 480px;
+    height: 100dvh;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px 12px;
+    gap: 8px;
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-cyber);
+    border-radius: 10px;
+    box-shadow: 0 0 14px rgba(0, 240, 255, 0.12);
+    flex-shrink: 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan), 0 0 18px var(--cyan);
+    animation: pulseDot 2s infinite ease-in-out;
+  }
+
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.55; transform: scale(0.85); }
+  }
+
+  .brand-title {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: var(--cyan);
+    text-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+  }
+
+  .top-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    background: rgba(0, 240, 255, 0.08);
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    color: var(--cyan);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: var(--font-ui);
+  }
+
+  .icon-btn:active {
+    transform: scale(0.95);
+    background: rgba(0, 240, 255, 0.2);
+  }
+
+  .icon-btn.muted {
+    color: var(--text-sub);
+    border-color: rgba(124, 168, 201, 0.3);
+    background: rgba(124, 168, 201, 0.06);
+  }
+
+  .view {
+    display: none;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 8px;
+  }
+
+  .view.active {
+    display: flex;
+  }
+
+  /* Home View */
+  .hero-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-cyber);
+    border-radius: 12px;
+    padding: 11px 14px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .hero-box::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--cyan), var(--magenta), transparent);
+  }
+
+  .hero-sub {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--amber);
+    margin-bottom: 3px;
+  }
+
+  .hero-title {
+    font-size: 19px;
+    font-weight: 800;
+    margin: 0 0 3px;
+    color: #fff;
+    text-shadow: 0 0 12px rgba(0, 240, 255, 0.5);
+  }
+
+  .hero-desc {
+    font-size: 11.5px;
+    color: var(--text-sub);
+    margin: 0;
+    line-height: 1.4;
+  }
+
+  .stats-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .stat-pill {
+    background: rgba(8, 20, 42, 0.75);
+    border: 1px solid rgba(0, 240, 255, 0.22);
+    border-radius: 8px;
+    padding: 6px 4px;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--cyan);
+  }
+
+  .stat-val.gold {
+    color: var(--gold);
+  }
+
+  .stat-lbl {
+    font-size: 10px;
+    color: var(--text-sub);
+    margin-top: 1px;
+  }
+
+  .stage-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 2px;
+  }
+
+  .stage-list::-webkit-scrollbar { width: 4px; }
+  .stage-list::-webkit-scrollbar-thumb {
+    background: rgba(0, 240, 255, 0.3);
+    border-radius: 4px;
+  }
+
+  .stage-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(0, 240, 255, 0.28);
+    border-radius: 12px;
+    padding: 11px 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    text-align: left;
+    color: inherit;
+    width: 100%;
+  }
+
+  .stage-card:hover {
+    border-color: var(--cyan);
+    box-shadow: 0 0 14px rgba(0, 240, 255, 0.2);
+  }
+
+  .stage-card:active { transform: scale(0.98); }
+
+  .stage-card.cleared {
+    border-color: rgba(0, 255, 157, 0.45);
+  }
+
+  .stage-left {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+
+  .stage-num {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 800;
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 240, 255, 0.1);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    flex-shrink: 0;
+  }
+
+  .stage-card.cleared .stage-num {
+    background: rgba(0, 255, 157, 0.12);
+    border-color: var(--emerald);
+    color: var(--emerald);
+  }
+
+  .stage-info { min-width: 0; }
+
+  .stage-code {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--amber);
+  }
+
+  .stage-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .stage-meta {
+    font-size: 11px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+
+  .stage-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+    gap: 3px;
+  }
+
+  .stage-stars {
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--amber);
+  }
+
+  .stage-best {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--emerald);
+  }
+
+  .stage-go {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--cyan);
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    background: rgba(0, 240, 255, 0.08);
+  }
+
+  /* Play View */
+  .hud-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-panel);
+    border: 1px solid rgba(0, 240, 255, 0.25);
+    border-radius: 10px;
+    padding: 6px 10px;
+    flex-shrink: 0;
+    gap: 8px;
+  }
+
+  .q-dots {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .q-dot {
+    width: 24px;
+    height: 7px;
+    border-radius: 4px;
+    background: rgba(124, 168, 201, 0.25);
+    border: 1px solid rgba(124, 168, 201, 0.35);
+    transition: all 0.25s ease;
+  }
+
+  .q-dot.done {
+    background: var(--emerald);
+    border-color: var(--emerald);
+    box-shadow: 0 0 8px var(--emerald);
+  }
+
+  .q-dot.current {
+    background: var(--cyan);
+    border-color: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan);
+  }
+
+  .hud-stage-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud-timer {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--cyan);
+    min-width: 48px;
+    text-align: right;
+  }
+
+  .diagram-panel {
+    position: relative;
+    flex: 1;
+    min-height: 180px;
+    background: radial-gradient(circle at 50% 50%, rgba(0, 48, 82, 0.45) 0%, rgba(4, 12, 26, 0.94) 100%);
+    border: 1px solid var(--border-cyber);
+    border-radius: 12px;
+    box-shadow: inset 0 0 24px rgba(0, 240, 255, 0.08), 0 0 16px rgba(0, 240, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .diagram-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px 2px;
+    font-size: 12px;
+    z-index: 2;
+    gap: 6px;
+  }
+
+  .q-title {
+    font-weight: 700;
+    color: var(--cyan);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .chain-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: rgba(255, 170, 0, 0.14);
+    border: 1px solid rgba(255, 170, 0, 0.45);
+    color: var(--amber);
+    flex-shrink: 0;
+  }
+
+  .svg-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 6px 4px;
+  }
+
+  svg#diagram {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    overflow: visible;
+  }
+
+  .sniper-tip {
+    text-align: center;
+    font-size: 10.5px;
+    color: rgba(124, 168, 201, 0.85);
+    padding: 0 8px 5px;
+    letter-spacing: 0.02em;
+  }
+
+  .sniper-tip span {
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  .angle-node {
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+
+  @keyframes pulseRing {
+    0%, 100% { stroke-opacity: 1; transform: scale(1); }
+    50% { stroke-opacity: 0.4; transform: scale(1.12); }
+  }
+
+  .pulse-target {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pulseRing 1.3s infinite ease-in-out;
+  }
+
+  @keyframes beamDash {
+    0% { stroke-dashoffset: 60; opacity: 1; }
+    100% { stroke-dashoffset: 0; opacity: 0; }
+  }
+
+  .domino-beam {
+    stroke-dasharray: 14 46;
+    animation: beamDash 0.65s ease-out forwards;
+  }
+
+  .feedback-banner {
+    position: absolute;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(12px);
+    padding: 5px 14px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+    z-index: 5;
+  }
+
+  .feedback-banner.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .feedback-banner.ok {
+    background: rgba(0, 38, 28, 0.95);
+    border: 1px solid var(--emerald);
+    color: var(--emerald);
+    box-shadow: 0 0 14px rgba(0, 255, 157, 0.4);
+  }
+
+  .feedback-banner.sniper {
+    background: rgba(45, 34, 4, 0.96);
+    border: 1.5px solid var(--gold);
+    color: var(--gold);
+    box-shadow: 0 0 18px rgba(255, 224, 71, 0.55);
+  }
+
+  .feedback-banner.ng {
+    background: rgba(48, 8, 24, 0.95);
+    border: 1px solid var(--magenta);
+    color: #ff7ab6;
+    box-shadow: 0 0 14px rgba(255, 42, 133, 0.4);
+  }
+
+  .prompt-strip {
+    background: var(--bg-panel);
+    border: 1px solid rgba(0, 240, 255, 0.28);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .prompt-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .prompt-text {
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .target-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: rgba(255, 42, 133, 0.2);
+    border: 1px solid var(--magenta);
+    color: #ff85bc;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .target-chip.sniper-mode {
+    background: rgba(255, 224, 71, 0.18);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  .hint-btn {
+    background: rgba(255, 170, 0, 0.12);
+    border: 1px solid rgba(255, 170, 0, 0.5);
+    color: var(--amber);
+    border-radius: 7px;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .hint-btn:active { transform: scale(0.95); }
+
+  .hint-box {
+    display: none;
+    font-size: 12px;
+    color: #ffe3a3;
+    background: rgba(255, 170, 0, 0.1);
+    border-left: 3px solid var(--amber);
+    padding: 5px 8px;
+    border-radius: 4px;
+    line-height: 1.4;
+  }
+
+  .hint-box.visible { display: block; }
+
+  .choices-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .choice-btn {
+    background: linear-gradient(180deg, rgba(12, 34, 68, 0.95) 0%, rgba(6, 18, 40, 0.98) 100%);
+    border: 1.5px solid rgba(0, 240, 255, 0.45);
+    border-radius: 12px;
+    padding: 13px 8px;
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.12);
+    transition: all 0.12s ease;
+  }
+
+  .choice-btn:active {
+    transform: scale(0.96);
+    background: rgba(0, 240, 255, 0.2);
+  }
+
+  .choice-btn.correct {
+    border-color: var(--emerald);
+    background: rgba(0, 255, 157, 0.22);
+    color: var(--emerald);
+    box-shadow: 0 0 18px rgba(0, 255, 157, 0.45);
+  }
+
+  .choice-btn.wrong {
+    border-color: var(--magenta);
+    background: rgba(255, 42, 133, 0.22);
+    color: #ff85bc;
+    animation: shakeX 0.3s ease;
+  }
+
+  @keyframes shakeX {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+
+  /* Result View */
+  .result-card {
+    flex: 1;
+    background: var(--bg-panel);
+    border: 1px solid var(--emerald);
+    border-radius: 14px;
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 12px;
+    box-shadow: 0 0 28px rgba(0, 255, 157, 0.18);
+  }
+
+  .result-tag {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    color: var(--emerald);
+    border: 1px solid rgba(0, 255, 157, 0.5);
+    padding: 4px 12px;
+    border-radius: 99px;
+    background: rgba(0, 255, 157, 0.1);
+  }
+
+  .result-rank {
+    font-family: var(--font-mono);
+    font-size: 52px;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--cyan);
+    text-shadow: 0 0 22px rgba(0, 240, 255, 0.7);
+  }
+
+  .result-rank.splus {
+    color: var(--gold);
+    text-shadow: 0 0 24px rgba(255, 224, 71, 0.8);
+  }
+
+  .result-stars {
+    font-size: 24px;
+    letter-spacing: 6px;
+    color: var(--amber);
+    text-shadow: 0 0 12px rgba(255, 170, 0, 0.6);
+  }
+
+  .result-metrics {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+
+  .metric-box {
+    background: rgba(4, 14, 30, 0.85);
+    border: 1px solid rgba(0, 240, 255, 0.25);
+    border-radius: 10px;
+    padding: 9px 6px;
+  }
+
+  .metric-num {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .metric-num.gold { color: var(--gold); }
+
+  .metric-lbl {
+    font-size: 10px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+
+  .result-msg {
+    font-size: 13px;
+    color: var(--text-main);
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  .result-actions {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 13px;
+    border-radius: 11px;
+    border: 1.5px solid var(--cyan);
+    background: linear-gradient(90deg, rgba(0, 240, 255, 0.22), rgba(0, 255, 157, 0.22));
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 0 16px rgba(0, 240, 255, 0.25);
+  }
+
+  .btn-primary:active { transform: scale(0.98); }
+
+  .btn-secondary {
+    width: 100%;
+    padding: 11px;
+    border-radius: 11px;
+    border: 1px solid rgba(124, 168, 201, 0.4);
+    background: rgba(124, 168, 201, 0.08);
+    color: var(--text-main);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-secondary:active { transform: scale(0.98); }
+</style>
+</head>
+<body>
+  <div class="cyber-bg"></div>
+  <div class="cyber-grid"></div>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <span class="brand-title">ANGLE DOMINO</span>
+      </div>
+      <div class="top-controls">
+        <button id="btnHome" class="icon-btn" style="display:none;">一覧へ</button>
+        <button id="btnSound" class="icon-btn" aria-label="音のオンオフ">🔊 ON</button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: HOME -->
+    <section id="viewHome" class="view active">
+      <div class="hero-box">
+        <div class="hero-sub">CYBER GEOMETRY CIRCUIT // RANDOMIZED 1-MIN PLAY</div>
+        <h1 class="hero-title">角度ドミノ</h1>
+        <p class="hero-desc">毎回ちがう数値で連鎖を攻略！★を直接タップで一撃クリアも狙える</p>
+      </div>
+
+      <div class="stats-strip">
+        <div class="stat-pill">
+          <div id="statCleared" class="stat-val">0 / 6</div>
+          <div class="stat-lbl">クリア済</div>
+        </div>
+        <div class="stat-pill">
+          <div id="statStars" class="stat-val">0 / 18</div>
+          <div class="stat-lbl">獲得★</div>
+        </div>
+        <div class="stat-pill">
+          <div id="statSolved" class="stat-val">0</div>
+          <div class="stat-lbl">連鎖した角</div>
+        </div>
+        <div class="stat-pill">
+          <div id="statSnipers" class="stat-val gold">⚡0</div>
+          <div class="stat-lbl">一撃クリア</div>
+        </div>
+      </div>
+
+      <div id="stageList" class="stage-list"></div>
+    </section>
+
+    <!-- VIEW 2: PLAY -->
+    <section id="viewPlay" class="view">
+      <div class="hud-bar">
+        <div class="q-dots" id="qDots">
+          <div class="q-dot"></div>
+          <div class="q-dot"></div>
+          <div class="q-dot"></div>
+        </div>
+        <div id="hudStageName" class="hud-stage-label">STAGE 01</div>
+        <div id="hudTimer" class="hud-timer">0:00</div>
+      </div>
+
+      <div class="diagram-panel">
+        <div class="diagram-header">
+          <div id="qTitle" class="q-title">Q1. 直線と三角形</div>
+          <div id="chainBadge" class="chain-badge">CHAIN 0/2</div>
+        </div>
+        <div class="svg-wrap">
+          <svg id="diagram" viewBox="0 0 360 235" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div id="sniperTip" class="sniper-tip"><span>⚡</span> 図の <span>★</span> を直接タップして一撃クリアも狙える！</div>
+        <div id="feedbackBanner" class="feedback-banner">CHAIN LOCKED!</div>
+      </div>
+
+      <div class="prompt-strip">
+        <div class="prompt-top">
+          <div class="prompt-text">
+            <span id="targetChip" class="target-chip">A</span>
+            <span id="promptMsg">の角度は何度？</span>
+          </div>
+          <button id="btnHint" class="hint-btn">💡 ヒント</button>
+        </div>
+        <div id="hintBox" class="hint-box"></div>
+      </div>
+
+      <div id="choicesGrid" class="choices-grid"></div>
+    </section>
+
+    <!-- VIEW 3: RESULT -->
+    <section id="viewResult" class="view">
+      <div class="result-card">
+        <div class="result-tag">CIRCUIT COMPLETE</div>
+        <div id="resRank" class="result-rank">S</div>
+        <div id="resStars" class="result-stars">★★★</div>
+        <div class="result-metrics">
+          <div class="metric-box">
+            <div id="resTime" class="metric-num">0:42</div>
+            <div class="metric-lbl">タイム</div>
+          </div>
+          <div class="metric-box">
+            <div id="resAcc" class="metric-num">100%</div>
+            <div class="metric-lbl">正解率</div>
+          </div>
+          <div class="metric-box">
+            <div id="resSnipers" class="metric-num gold">⚡0</div>
+            <div class="metric-lbl">一撃狙い</div>
+          </div>
+        </div>
+        <p id="resMsg" class="result-msg">お見事！図形の連鎖を完璧につなぎました。</p>
+        <div class="result-actions">
+          <button id="btnNextStage" class="btn-primary">次のステージへ →</button>
+          <button id="btnRetryStage" class="btn-secondary">もう一度タイムアタック</button>
+          <button id="btnBackHome" class="btn-secondary">ステージ一覧にもどる</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+(function() {
+  'use strict';
+
+  // =========================================================
+  // 1. SYNTHESIZED CYBER AUDIO (Web Audio API, 100% Offline)
+  // =========================================================
+  const AudioFX = {
+    ctx: null,
+    enabled: true,
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    },
+    tone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
+      if (!this.enabled) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    },
+    tap() { this.tone(520, 0.07, 'triangle', 0.06); },
+    correct(chainIdx) {
+      const base = 523.25 * Math.pow(1.12246, Math.min(chainIdx, 6));
+      this.tone(base, 0.14, 'sine', 0.09, 0);
+      this.tone(base * 1.5, 0.18, 'triangle', 0.07, 0.05);
+    },
+    autoChain() {
+      this.tone(783.99, 0.14, 'sine', 0.08, 0.12);
+      this.tone(1046.5, 0.2, 'triangle', 0.08, 0.19);
+    },
+    sniper() {
+      [587.33, 880, 1174.66, 1567.98].forEach((f, i) => {
+        this.tone(f, 0.24, 'triangle', 0.09, i * 0.05);
+      });
+    },
+    qClear() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        this.tone(f, 0.22, 'triangle', 0.08, i * 0.06);
+      });
+    },
+    stageClear() {
+      [440, 554.37, 659.25, 880, 1108.73].forEach((f, i) => {
+        this.tone(f, 0.32, 'sine', 0.09, i * 0.08);
+      });
+    },
+    wrong() {
+      this.tone(180, 0.16, 'sawtooth', 0.06, 0);
+      this.tone(145, 0.18, 'sawtooth', 0.05, 0.08);
+    }
+  };
+
+  // =========================================================
+  // 2. GEOMETRY & PARAMETRIC RANDOM GENERATOR
+  // =========================================================
+  const DEG = Math.PI / 180;
+  function pt(x, y) { return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 }; }
+  function ray(p, deg, len) {
+    return pt(p.x + Math.cos(deg * DEG) * len, p.y + Math.sin(deg * DEG) * len);
+  }
+  function intersect(p1, deg1, p2, deg2) {
+    const r1 = { x: Math.cos(deg1 * DEG), y: Math.sin(deg1 * DEG) };
+    const r2 = { x: Math.cos(deg2 * DEG), y: Math.sin(deg2 * DEG) };
+    const denom = r1.x * r2.y - r1.y * r2.x;
+    if (Math.abs(denom) < 1e-6) return pt((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+    const dx = p2.x - p1.x, dy = p2.y - p1.y;
+    const t = (dx * r2.y - dy * r2.x) / denom;
+    return pt(p1.x + t * r1.x, p1.y + t * r1.y);
+  }
+  function angOf(from, to) {
+    return (Math.atan2(to.y - from.y, to.x - from.x) / DEG + 360) % 360;
+  }
+  function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+  function flipQuestionX(q) {
+    if (Math.random() < 0.5) return q;
+    const fx = (p) => pt(360 - p.x, p.y);
+    const fl = (list) => list ? list.map(([a, b]) => [fx(a), fx(b)]) : undefined;
+    return {
+      title: q.title,
+      lines: fl(q.lines),
+      dashed: fl(q.dashed),
+      parallels: q.parallels ? q.parallels.map(([p, d]) => [fx(p), (180 - d + 360) % 360]) : undefined,
+      ticks: q.ticks ? q.ticks.map(([a, b, c]) => [fx(a), fx(b), c]) : undefined,
+      angles: q.angles.map(a => Object.assign({}, a, {
+        v: fx(a.v), p1: fx(a.p1), p2: fx(a.p2),
+        hl: fl(a.hl)
+      }))
+    };
+  }
+
+  const STAGE_META = [
+    { id: 'st1', num: '01', code: 'BASIC CIRCUIT', name: '直線と三角形の基本', desc: '180°・⚡自動連鎖(対頂角)・スリッパ型' },
+    { id: 'st2', num: '02', code: 'PARALLEL GRID', name: '平行線とZ字の回路', desc: '⚡自動連鎖(Z字)・くの字・補助線' },
+    { id: 'st3', num: '03', code: 'ISOSCELES CORE', name: '二等辺三角形の連鎖', desc: '⚡自動連鎖(底角)・等辺リレー・隠れ二等辺' },
+    { id: 'st4', num: '04', code: 'ORIGAMI SHIFT', name: '折り返し図形の法則', desc: 'テープ折り返し・⚡自動連鎖(Z字)' },
+    { id: 'st5', num: '05', code: 'SET SQUARE LAB', name: '三角定規の重ね合わせ', desc: '30°・45°・60°の定番角' },
+    { id: 'st6', num: '06', code: 'CYBER BOSS', name: '入試定番・複合ボス', desc: 'ブーメラン・⚡自動連鎖(正五角形)・外側正三角' }
+  ];
+
+  function buildStageQuestions(stageIdx) {
+    if (stageIdx === 0) {
+      // Q1-1: 直線と三角形 (ランダム角度)
+      const q1 = (() => {
+        const angA = pick([40, 44, 48, 50, 54, 58]);
+        const angB = pick([50, 54, 58, 62, 66]);
+        const extB = 180 - angB;
+        const angC = 180 - angA - angB;
+        const A = pt(50, 195), B = pt(220, 195), D = pt(318, 195);
+        const C = intersect(A, -angA, B, -(180 - angB));
+        return {
+          title: 'Q1. 直線と三角形',
+          lines: [[A, D], [A, C], [B, C]],
+          angles: [
+            { id: 'g1', v: A, p1: B, p2: C, val: angA, known: true, r: 30 },
+            { id: 'g2', v: B, p1: C, p2: D, val: extB, known: true, r: 28 },
+            { id: 'a1', v: B, p1: A, p2: C, val: angB, label: 'A', r: 30,
+              hint: `直線の角度は 180°！ 180° − ${extB}° を計算しよう。`,
+              hl: [[A, D], [B, C]] },
+            { id: 'a2', v: C, p1: A, p2: B, val: angC, label: '★', r: 28,
+              hint: `三角形の内角の和は 180°！ 180° − ${angA}° − A(${angB}°) で求まるよ。`,
+              hl: [[A, C], [B, C], [A, B]] }
+          ]
+        };
+      })();
+
+      // Q1-2: ちょうちょ型（Aを解くと対頂角Bが自動ドミノ連鎖！）
+      const q2 = (() => {
+        const angA = pick([56, 60, 62, 66]);
+        const angB = pick([50, 52, 54, 58]);
+        const angE = 180 - angA - angB;
+        const angD = pick([48, 52, 56, 60]);
+        const angC = 180 - angE - angD;
+        const B = pt(44, 184), A = pt(54, 48);
+        const E = intersect(A, angOf(A, B) - angA, B, angOf(B, A) + angB);
+        const d1 = angOf(A, E), d2 = angOf(B, E);
+        const C = ray(E, d2, 118);
+        const D = intersect(E, d1, C, d2 + 180 - angC);
+        return {
+          title: 'Q2. ちょうちょ型（自動連鎖）',
+          lines: [[A, D], [B, C], [A, B], [C, D]],
+          angles: [
+            { id: 'g1', v: A, p1: B, p2: E, val: angA, known: true, r: 26 },
+            { id: 'g2', v: B, p1: A, p2: E, val: angB, known: true, r: 26 },
+            { id: 'g3', v: D, p1: E, p2: C, val: angD, known: true, r: 22 },
+            { id: 'a1', v: E, p1: A, p2: B, val: angE, label: 'A', r: 24,
+              hint: `左の三角形に注目！ 180° − ${angA}° − ${angB}° で A がわかるよ。`,
+              hl: [[A, B], [A, E], [B, E]] },
+            { id: 'a2', v: E, p1: C, p2: D, val: angE, label: 'B', r: 22,
+              autoChainFrom: 'a1', autoReason: '対頂角で自動連鎖！',
+              hint: '向かい合う角（対頂角）は同じ大きさ！ A と同じになるよ。',
+              hl: [[A, D], [B, C]] },
+            { id: 'a3', v: C, p1: E, p2: D, val: angC, label: '★', r: 22,
+              hint: `右の三角形で 180° − B(${angE}°) − ${angD}° を計算しよう。`,
+              hl: [[C, D], [C, E], [D, E]] }
+          ]
+        };
+      })();
+
+      // Q1-3: スリッパ型（外角）
+      const q3 = (() => {
+        const angA = pick([38, 42, 46]);
+        const angB1 = pick([42, 46, 50]);
+        const extC = angA + angB1; // 80..96
+        const angB2 = pick([42, 46, 50]);
+        const angD = 180 - extC - angB2;
+        const A = pt(28, 194), C = pt(154, 194);
+        const B = intersect(A, -angA, C, -extC);
+        const D = intersect(B, 180 - extC - angB2, C, 0);
+        return {
+          title: 'Q3. スリッパ型（外角）',
+          lines: [[A, D], [A, B], [B, C], [B, D]],
+          angles: [
+            { id: 'g1', v: A, p1: C, p2: B, val: angA, known: true, r: 32 },
+            { id: 'g2', v: B, p1: A, p2: C, val: angB1, known: true, r: 26 },
+            { id: 'g3', v: B, p1: C, p2: D, val: angB2, known: true, r: 34 },
+            { id: 'a1', v: C, p1: D, p2: B, val: extC, label: 'A', r: 20,
+              hint: `外角の決まり（スリッパ型）！ ${angA}° ＋ ${angB1}° で A が一発で出るよ。`,
+              hl: [[A, B], [B, C], [A, D]] },
+            { id: 'a2', v: D, p1: C, p2: B, val: angD, label: '★', r: 24,
+              hint: `右の三角形に注目！ 180° − A(${extC}°) − ${angB2}° を計算しよう。`,
+              hl: [[C, D], [B, C], [B, D]] }
+          ]
+        };
+      })();
+      return [q1, q2, q3];
+    }
+
+    if (stageIdx === 1) {
+      // Q2-1: 平行線とZ字
+      const q1 = (() => {
+        const angL = pick([48, 52, 56, 60]);
+        const angR = pick([58, 62, 66, 70]);
+        const angTop = 180 - angL - angR;
+        const L1a = pt(28, 52), L1b = pt(332, 52);
+        const L2a = pt(28, 192), L2b = pt(332, 192);
+        const C = pt(175, 52);
+        const A = intersect(C, 180 - angL, L2a, 0);
+        const B = intersect(C, angR, L2a, 0);
+        return {
+          title: 'Q1. 平行線とZ字（自動連鎖）',
+          lines: [[L1a, L1b], [L2a, L2b], [C, A], [C, B]],
+          parallels: [[pt(52, 52), 0], [pt(52, 192), 0]],
+          angles: [
+            { id: 'g1', v: C, p1: L1a, p2: A, val: angL, known: true, r: 32 },
+            { id: 'g2', v: C, p1: B, p2: L1b, val: angR, known: true, r: 30 },
+            { id: 'a1', v: A, p1: C, p2: B, val: angL, label: 'A', r: 30,
+              hint: `平行線の Z字（錯角）！ 上の ${angL}° と同じ大きさになるよ。`,
+              hl: [[L1a, C], [C, A], [A, B]] },
+            { id: 'a2', v: B, p1: A, p2: C, val: angR, label: 'B', r: 30,
+              autoChainFrom: 'a1', autoReason: '逆Z字（錯角）で自動連鎖！',
+              hint: `右側の逆 Z字（錯角）！ 上の ${angR}° と同じ大きさだよ。`,
+              hl: [[C, L1b], [C, B], [A, B]] },
+            { id: 'a3', v: C, p1: A, p2: B, val: angTop, label: '★', r: 28,
+              hint: `直線 180° − ${angL}° − ${angR}°（または三角形の和 180° − A − B）！`,
+              hl: [[A, C], [B, C], [A, B]] }
+          ]
+        };
+      })();
+
+      // Q2-2: くの字と平行補助線
+      const q2 = (() => {
+        const angT = pick([32, 36, 40, 44]);
+        const angB = pick([42, 46, 50, 54]);
+        const sum = angT + angB;
+        const L1a = pt(28, 48), L1b = pt(332, 48);
+        const L2a = pt(28, 195), L2b = pt(332, 195);
+        const P = pt(122, 118);
+        const A = intersect(P, -angT, L1a, 0);
+        const B = intersect(P, angB, L2a, 0);
+        const H1 = pt(52, 118), H2 = pt(285, 118);
+        return {
+          title: 'Q2. くの字と平行補助線',
+          lines: [[L1a, L1b], [L2a, L2b], [A, P], [P, B]],
+          dashed: [[H1, H2]],
+          parallels: [[pt(52, 48), 0], [pt(52, 195), 0]],
+          angles: [
+            { id: 'g1', v: A, p1: L1a, p2: P, val: angT, known: true, r: 34 },
+            { id: 'g2', v: B, p1: L2a, p2: P, val: angB, known: true, r: 32 },
+            { id: 'a1', v: P, p1: A, p2: H2, val: angT, label: 'A', r: 30,
+              hint: `点線の平行補助線と上の線で Z字（錯角）！ ${angT}° がそのまま移るよ。`,
+              hl: [[L1a, A], [A, P], [P, H2]] },
+            { id: 'a2', v: P, p1: H2, p2: B, val: angB, label: 'B', r: 26,
+              hint: `点線の平行補助線と下の線で Z字（錯角）！ ${angB}° が移るよ。`,
+              hl: [[L2a, B], [P, B], [P, H2]] },
+            { id: 'a3', v: P, p1: A, p2: B, val: sum, label: '★', r: 74,
+              hint: `くの字全体の角は A(${angT}°) ＋ B(${angB}°) の足し算！`,
+              hl: [[A, P], [P, B]] }
+          ]
+        };
+      })();
+
+      // Q2-3: 平行線と三角形
+      const q3 = (() => {
+        const angL = pick([56, 60, 64, 68]);
+        const angM = pick([42, 46, 50, 54]);
+        const angC = 180 - angL - angM;
+        const L1a = pt(26, 52), L1b = pt(334, 52);
+        const L2a = pt(26, 192), L2b = pt(334, 192);
+        const A = pt(165, 52);
+        const B = intersect(A, 180 - angL, L2a, 0);
+        const C = intersect(A, 180 - angL - angM, L2a, 0);
+        return {
+          title: 'Q3. 平行線と三角形の連鎖',
+          lines: [[L1a, L1b], [L2a, L2b], [A, B], [A, C]],
+          parallels: [[pt(50, 52), 0], [pt(50, 192), 0]],
+          angles: [
+            { id: 'g1', v: A, p1: L1a, p2: B, val: angL, known: true, r: 30 },
+            { id: 'g2', v: A, p1: B, p2: C, val: angM, known: true, r: 32 },
+            { id: 'a1', v: B, p1: A, p2: C, val: angL, label: 'A', r: 30,
+              hint: `平行線の Z字（錯角）！ 左上の ${angL}° がそのまま下の角 A に移るよ。`,
+              hl: [[L1a, A], [A, B], [B, C]] },
+            { id: 'a2', v: C, p1: A, p2: B, val: angC, label: '★', r: 30,
+              hint: `三角形 ABC の内角の和 180° から A(${angL}°) と ${angM}° を引こう！`,
+              hl: [[A, B], [A, C], [B, C]] }
+          ]
+        };
+      })();
+      return [q1, q2, q3];
+    }
+
+    if (stageIdx === 2) {
+      // Q3-1: 二等辺三角形と外角
+      const q1 = (() => {
+        const top = pick([34, 38, 40, 44, 48]);
+        const base = (180 - top) / 2;
+        const ext = 180 - base;
+        const A = pt(155, 36);
+        const B = ray(A, 90 + top / 2, 165);
+        const C = ray(A, 90 - top / 2, 165);
+        const D = pt(325, C.y);
+        return {
+          title: 'Q1. 二等辺と外角（自動連鎖）',
+          lines: [[A, B], [A, C], [B, D]],
+          ticks: [[A, B, 1], [A, C, 1]],
+          angles: [
+            { id: 'g1', v: A, p1: B, p2: C, val: top, known: true, r: 34 },
+            { id: 'a1', v: B, p1: A, p2: C, val: base, label: 'A', r: 28,
+              hint: `二等辺三角形の底角は同じ！ (180° − ${top}°) ÷ 2 を計算しよう。`,
+              hl: [[A, B], [A, C], [B, C]] },
+            { id: 'a2', v: C, p1: A, p2: B, val: base, label: 'B', r: 28,
+              autoChainFrom: 'a1', autoReason: '二等辺の底角で自動連鎖！',
+              hint: '二等辺三角形のもう片方の底角！ A と同じ大きさになるよ。',
+              hl: [[A, B], [A, C], [B, C]] },
+            { id: 'a3', v: C, p1: A, p2: D, val: ext, label: '★', r: 28,
+              hint: `直線の角 180° から B(${base}°) を引けばすぐわかるよ！`,
+              hl: [[B, D], [A, C]] }
+          ]
+        };
+      })();
+
+      // Q3-2: 二等辺リレー
+      const q2 = (() => {
+        const angA = pick([24, 26, 28, 30, 32]);
+        const dbl = angA * 2;
+        const A = pt(34, 195);
+        const len = 114;
+        const B = ray(A, -angA, len);
+        const C = ray(B, angA, len);
+        const D = ray(B, -angA, 2 * len * Math.cos(dbl * DEG));
+        return {
+          title: 'Q2. 二等辺リレー（等辺ジグザグ）',
+          lines: [[A, D], [A, C], [B, C], [C, D]],
+          ticks: [[A, B, 1], [B, C, 1], [C, D, 1]],
+          angles: [
+            { id: 'g1', v: A, p1: C, p2: B, val: angA, known: true, r: 42 },
+            { id: 'a1', v: C, p1: A, p2: B, val: angA, label: 'A', r: 40,
+              hint: `左の三角形は AB＝BC の二等辺三角形！ ${angA}° と同じ大きさだよ。`,
+              hl: [[A, B], [B, C]] },
+            { id: 'a2', v: B, p1: C, p2: D, val: dbl, label: 'B', r: 30,
+              hint: `左の三角形の外角（スリッパ型）！ ${angA}° ＋ A(${angA}°) で出るよ。`,
+              hl: [[A, D], [B, C], [A, C]] },
+            { id: 'a3', v: D, p1: B, p2: C, val: dbl, label: '★', r: 30,
+              hint: `右の三角形も BC＝CD の二等辺三角形！ B(${dbl}°) と同じ底角だよ。`,
+              hl: [[B, C], [C, D]] }
+          ]
+        };
+      })();
+
+      // Q3-3: 正方形＋内側の正三角形（左右ランダム反転つき）
+      const q3 = flipQuestionX((() => {
+        const s = 164, x0 = 98, y0 = 36;
+        const A = pt(x0, y0), D = pt(x0 + s, y0), C = pt(x0 + s, y0 + s), B = pt(x0, y0 + s);
+        const E = ray(B, -60, s);
+        return {
+          title: 'Q3. 隠れ二等辺（自動連鎖）',
+          lines: [[A, D], [D, C], [C, B], [B, A], [B, E], [C, E], [A, E]],
+          ticks: [[A, B, 1], [B, E, 1], [C, E, 1], [B, C, 1]],
+          angles: [
+            { id: 'g1', v: B, p1: E, p2: C, val: 60, known: true, r: 28 },
+            { id: 'a1', v: B, p1: A, p2: E, val: 30, label: 'A', r: 38,
+              hint: '正方形の角は 90°！ 正三角形の 60° を引くと 90° − 60°。',
+              hl: [[A, B], [B, C], [B, E]] },
+            { id: 'a2', v: A, p1: B, p2: E, val: 75, label: 'B', r: 20,
+              hint: 'AB＝BE なので「隠れ二等辺三角形」があるよ！ (180° − 30°) ÷ 2。',
+              hl: [[A, B], [B, E], [A, E]] },
+            { id: 'a3', v: E, p1: A, p2: B, val: 75, label: 'C', r: 18,
+              autoChainFrom: 'a2', autoReason: '隠れ二等辺の底角で自動連鎖！',
+              hint: '二等辺三角形 ABE のもう片方の底角（75°）だよ。',
+              hl: [[A, B], [B, E], [A, E]] },
+            { id: 'a4', v: A, p1: E, p2: D, val: 15, label: '★', r: 44,
+              hint: '正方形の角 90° から B(75°) を引けばゴール！',
+              hl: [[A, D], [A, B], [A, E]] }
+          ]
+        };
+      })());
+      return [q1, q2, q3];
+    }
+
+    if (stageIdx === 3) {
+      // Q4-1: テープ折り返し基本
+      const q1 = (() => {
+        const fold = pick([58, 62, 65, 68]);
+        const g1 = 180 - fold * 2;
+        const topY = 54, botY = 186;
+        const L = pt(28, topY), R = pt(332, topY);
+        const BL = pt(28, botY), BR = pt(332, botY);
+        const P = pt(186, topY);
+        const Q = intersect(P, fold, BL, 0);
+        const F1 = intersect(P, fold * 2, BL, 0);
+        return {
+          title: 'Q1. テープの折り返し（基本）',
+          lines: [[L, R], [BL, BR], [P, Q], [P, F1]],
+          parallels: [[pt(290, topY), 0], [pt(290, botY), 0]],
+          angles: [
+            { id: 'g1', v: P, p1: L, p2: F1, val: g1, known: true, r: 30 },
+            { id: 'a1', v: P, p1: Q, p2: R, val: fold, label: 'A', r: 28,
+              hint: `折り返した2つの角は同じ！ (180° − ${g1}°) ÷ 2 を計算しよう。`,
+              hl: [[L, R], [P, F1], [P, Q]] },
+            { id: 'a2', v: Q, p1: BL, p2: P, val: fold, label: '★', r: 30,
+              hint: `上下の辺は平行！ Z字（錯角）で A(${fold}°) がそのまま移るよ。`,
+              hl: [[P, R], [P, Q], [BL, Q]] }
+          ]
+        };
+      })();
+
+      // Q4-2: 折り返し重なり三角形（Aを解くとZ字錯角Bが自動ドミノ連鎖！）
+      const q2 = (() => {
+        const fold = pick([64, 66, 68, 70, 72]);
+        const tip = 180 - fold * 2;
+        const topY = 52, botY = 188;
+        const TL = pt(26, topY), TR = pt(334, topY);
+        const BL = pt(26, botY), BR = pt(334, botY);
+        const P = pt(214, topY);
+        const Q = intersect(P, fold, BL, 0);
+        const K = intersect(P, fold * 2, BL, 0);
+        return {
+          title: 'Q2. 折り返し重なり（自動連鎖）',
+          lines: [[TL, TR], [BL, BR], [P, Q], [P, K]],
+          parallels: [[pt(52, topY), 0], [pt(52, botY), 0]],
+          angles: [
+            { id: 'g1', v: P, p1: Q, p2: TR, val: fold, known: true, r: 28 },
+            { id: 'a1', v: P, p1: K, p2: Q, val: fold, label: 'A', r: 30,
+              hint: `折り返した角は元の角と同じ大きさ！ ${fold}° がそのまま移るよ。`,
+              hl: [[P, TR], [P, Q], [P, K]] },
+            { id: 'a2', v: Q, p1: K, p2: P, val: fold, label: 'B', r: 28,
+              autoChainFrom: 'a1', autoReason: 'Z字（錯角）で自動連鎖！',
+              hint: `平行線の Z字（錯角）！ 右上の ${fold}° と同じになるよ。`,
+              hl: [[P, TR], [P, Q], [K, Q]] },
+            { id: 'a3', v: K, p1: P, p2: Q, val: tip, label: '★', r: 34,
+              hint: `重なった三角形は二等辺三角形！ 180° − ${fold}° − ${fold}° を計算しよう。`,
+              hl: [[P, K], [P, Q], [K, Q]] }
+          ]
+        };
+      })();
+
+      // Q4-3: 長方形の角（90°）を折る
+      const q3 = (() => {
+        const f = pick([24, 26, 28, 30]);
+        const rem = 90 - f * 2;
+        const A = pt(72, 42), D = pt(292, 42), C = pt(292, 192), B = pt(72, 192);
+        const F = intersect(B, -f, C, -90);
+        const B_fold = intersect(B, -(f * 2), A, 0);
+        return {
+          title: 'Q3. 長方形の角（90°）を折る',
+          lines: [[A, D], [D, C], [C, B], [B, A], [B, F], [B, B_fold]],
+          angles: [
+            { id: 'g1', v: B, p1: F, p2: C, val: f, known: true, r: 36 },
+            { id: 'a1', v: B, p1: B_fold, p2: F, val: f, label: 'A', r: 48,
+              hint: `折り返した角は元の角と同じ！ ${f}° とぴったり重なるよ。`,
+              hl: [[B, C], [B, F], [B, B_fold]] },
+            { id: 'a2', v: B, p1: A, p2: B_fold, val: rem, label: '★', r: 34,
+              hint: `長方形の角は 90°！ 90° − ${f}° − A(${f}°) でゴール！`,
+              hl: [[A, B], [B, C], [B, B_fold]] }
+          ]
+        };
+      })();
+      return [q1, q2, q3];
+    }
+
+    if (stageIdx === 4) {
+      // Stage 5: 三角定規（左右ランダム反転つき）
+      const q1 = flipQuestionX((() => {
+        const A = pt(42, 196), R1 = pt(212, 196), T1 = pt(212, 26);
+        const B = pt(322, 196), R2 = pt(112, 196), T2 = pt(112, 74.8);
+        const P = intersect(A, -45, B, -150);
+        return {
+          title: 'Q1. 45°定規と30°定規の交差',
+          lines: [[A, B], [A, T1], [T1, R1], [B, T2], [T2, R2]],
+          angles: [
+            { id: 'g1', v: A, p1: B, p2: P, val: 45, known: true, r: 30 },
+            { id: 'g2', v: B, p1: P, p2: A, val: 30, known: true, r: 38 },
+            { id: 'a1', v: P, p1: A, p2: B, val: 105, label: 'A', r: 26,
+              hint: '下の三角形に注目！ 180° − 45° − 30° で求まるよ。',
+              hl: [[A, B], [A, P], [B, P]] },
+            { id: 'a2', v: P, p1: B, p2: T1, val: 75, label: '★', r: 26,
+              hint: '直線の角 180° − A(105°) でも、外角 45° ＋ 30° でもOK！',
+              hl: [[A, T1], [B, P]] }
+          ]
+        };
+      })());
+
+      const q2 = flipQuestionX((() => {
+        const A = pt(72, 198), R1 = pt(170, 198), T1 = pt(170, 28.3);
+        const B = pt(302, 198), R2 = pt(124, 198), T2 = pt(124, 20);
+        const P = intersect(A, -60, B, -135);
+        return {
+          title: 'Q2. 60°定規と45°定規の交差',
+          lines: [[A, B], [A, T1], [T1, R1], [B, T2], [T2, R2]],
+          angles: [
+            { id: 'g1', v: A, p1: B, p2: P, val: 60, known: true, r: 28 },
+            { id: 'g2', v: B, p1: P, p2: A, val: 45, known: true, r: 32 },
+            { id: 'a1', v: P, p1: A, p2: B, val: 75, label: 'A', r: 26,
+              hint: '三角形の内角の和 180° − 60° − 45° を計算しよう。',
+              hl: [[A, B], [A, P], [B, P]] },
+            { id: 'a2', v: P, p1: T2, p2: A, val: 105, label: '★', r: 24,
+              hint: '直線 180° − A(75°)（または外角 60° ＋ 45°）！',
+              hl: [[B, T2], [A, P]] }
+          ]
+        };
+      })());
+
+      const q3 = flipQuestionX((() => {
+        const A = pt(75, 200), B = pt(255, 200), TopB = pt(255, 20);
+        const P = intersect(A, -45, B, -120);
+        return {
+          title: 'Q3. 90°と60°のすき間連鎖',
+          lines: [[A, B], [B, TopB], [A, TopB], [B, P]],
+          angles: [
+            { id: 'g1', v: A, p1: B, p2: P, val: 45, known: true, r: 32 },
+            { id: 'g2', v: B, p1: P, p2: A, val: 60, known: true, r: 30 },
+            { id: 'a1', v: B, p1: TopB, p2: P, val: 30, label: 'A', r: 38,
+              hint: '角は直角（90°）！ 90° − 60° で A が出るよ。',
+              hl: [[B, TopB], [A, B], [B, P]] },
+            { id: 'a2', v: P, p1: A, p2: B, val: 75, label: 'B', r: 28,
+              hint: '下の三角形に注目！ 180° − 45° − 60° を計算しよう。',
+              hl: [[A, B], [A, P], [B, P]] },
+            { id: 'a3', v: P, p1: TopB, p2: B, val: 105, label: '★', r: 26,
+              hint: '直線の角 180° − B(75°) でフィニッシュ！',
+              hl: [[A, TopB], [B, P]] }
+          ]
+        };
+      })());
+      return [q1, q2, q3];
+    }
+
+    // Stage 6: CYBER BOSS
+    const q1 = (() => {
+      const a = pick([32, 35, 38]);
+      const b = pick([24, 27, 30]);
+      const c = pick([28, 31, 34]);
+      const extE = a + b;
+      const total = a + b + c;
+      const Ap = pt(176, 20);
+      const dirAB = 112;
+      const dirAC = dirAB - a;
+      const Bp = ray(Ap, dirAB, 152);
+      const Cp = ray(Ap, dirAC, 210);
+      const dirBD = (dirAB - 180) + b;
+      const dirCD = (dirAC - 180) - c;
+      const Dp = intersect(Bp, dirBD, Cp, dirCD);
+      const Ep = intersect(Bp, dirBD, Ap, dirAC);
+      return {
+        title: 'Q1. ブーメラン型（へこんだ四角形）',
+        lines: [[Ap, Bp], [Bp, Dp], [Dp, Cp], [Ap, Cp]],
+        dashed: [[Dp, Ep]],
+        angles: [
+          { id: 'g1', v: Ap, p1: Bp, p2: Cp, val: a, known: true, r: 34 },
+          { id: 'g2', v: Bp, p1: Ap, p2: Dp, val: b, known: true, r: 38 },
+          { id: 'g3', v: Cp, p1: Ap, p2: Dp, val: c, known: true, r: 36 },
+          { id: 'a1', v: Ep, p1: Dp, p2: Cp, val: extE, label: 'A', r: 22,
+            hint: `点線をのばした上の三角形の外角！ ${a}° ＋ ${b}° で A が出るよ。`,
+            hl: [[Ap, Bp], [Bp, Ep], [Ap, Ep]] },
+          { id: 'a2', v: Dp, p1: Bp, p2: Cp, val: total, label: '★', r: 24,
+            hint: `右下の三角形の外角！ A(${extE}°) ＋ ${c}°（3つの角の合計）でゴール！`,
+            hl: [[Bp, Dp], [Dp, Cp], [Dp, Ep]] }
+        ]
+      };
+    })();
+
+    const q2 = flipQuestionX((() => {
+      const cx = 180, cy = 122, R = 92;
+      const pts = [];
+      for (let i = 0; i < 5; i++) {
+        const a = (-90 + i * 72) * DEG;
+        pts.push(pt(cx + Math.cos(a) * R, cy + Math.sin(a) * R));
+      }
+      const [P0, P1, P2, P3, P4] = pts;
+      return {
+        title: 'Q2. 正五角形と二等辺（自動連鎖）',
+        lines: [[P0, P1], [P1, P2], [P2, P3], [P3, P4], [P4, P0], [P0, P2]],
+        ticks: [[P0, P1, 1], [P1, P2, 1]],
+        angles: [
+          { id: 'a1', v: P1, p1: P0, p2: P2, val: 108, label: 'A', r: 28,
+            hint: '正五角形の1つの内角は 180° × 3 ÷ 5 ＝ 108°！',
+            hl: [[P0, P1], [P1, P2]] },
+          { id: 'a2', v: P0, p1: P1, p2: P2, val: 36, label: 'B', r: 34,
+            hint: '二等辺三角形に注目！ (180° − 108°) ÷ 2 を計算しよう。',
+            hl: [[P0, P1], [P1, P2], [P0, P2]] },
+          { id: 'a3', v: P2, p1: P0, p2: P1, val: 36, label: 'C', r: 32,
+            autoChainFrom: 'a2', autoReason: '二等辺の底角で自動連鎖！',
+            hint: '二等辺三角形のもう片方の底角（36°）だよ。',
+            hl: [[P0, P1], [P1, P2], [P0, P2]] },
+          { id: 'a4', v: P0, p1: P2, p2: P4, val: 72, label: '★', r: 30,
+            hint: '上の内角 108° から B(36°) を引けばゴール！',
+            hl: [[P4, P0], [P0, P1], [P0, P2]] }
+        ]
+      };
+    })());
+
+    const q3 = flipQuestionX((() => {
+      const s = 116, x0 = 62, y0 = 62;
+      const A = pt(x0, y0), B = pt(x0 + s, y0), C = pt(x0 + s, y0 + s), D = pt(x0, y0 + s);
+      const E = ray(B, 30, s);
+      return {
+        title: 'Q3. 正方形＋外側の正三角形',
+        lines: [[A, B], [B, C], [C, D], [D, A], [B, E], [C, E], [A, E]],
+        ticks: [[A, B, 1], [B, E, 1], [B, C, 1], [C, E, 1]],
+        angles: [
+          { id: 'g1', v: B, p1: C, p2: E, val: 60, known: true, r: 22 },
+          { id: 'a1', v: B, p1: A, p2: E, val: 150, label: 'A', r: 34,
+            hint: '正方形の 90° と 正三角形の 60° を合わせた角だよ！',
+            hl: [[A, B], [B, C], [B, E]] },
+          { id: 'a2', v: A, p1: B, p2: E, val: 15, label: 'B', r: 44,
+            hint: 'AB＝BE の二等辺三角形！ (180° − 150°) ÷ 2 を計算しよう。',
+            hl: [[A, B], [B, E], [A, E]] },
+          { id: 'a3', v: A, p1: E, p2: D, val: 75, label: '★', r: 28,
+            hint: '正方形の角 90° から B(15°) を引けば完全クリア！',
+            hl: [[A, D], [A, B], [A, E]] }
+        ]
+      };
+    })());
+    return [q1, q2, q3];
+  }
+
+  // =========================================================
+  // 3. STATE & STORAGE
+  // =========================================================
+  const STORAGE_KEY = 'angle_domino_cyber_v2';
+  let saveData = { stages: {}, totalSolved: 0, totalSnipers: 0, sound: true };
+
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('angle_domino_cyber_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          saveData = Object.assign({ stages: {}, totalSolved: 0, totalSnipers: 0, sound: true }, parsed);
+        }
+      }
+    } catch (e) {}
+    AudioFX.enabled = saveData.sound !== false;
+  }
+
+  function writeSave() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+    } catch (e) {}
+  }
+
+  let game = {
+    stageIdx: 0,
+    questions: [],
+    qIdx: 0,
+    solvedIds: new Set(),
+    activeId: null,
+    hintOpen: false,
+    startTime: 0,
+    elapsedSec: 0,
+    timerHandle: null,
+    pendingTimer: null,
+    attempts: 0,
+    corrects: 0,
+    snipers: 0,
+    busy: false,
+    beams: []
+  };
+
+  // =========================================================
+  // 4. DOM REFERENCES
+  // =========================================================
+  const $ = (id) => document.getElementById(id);
+  const viewHome = $('viewHome');
+  const viewPlay = $('viewPlay');
+  const viewResult = $('viewResult');
+  const btnHome = $('btnHome');
+  const btnSound = $('btnSound');
+  const stageList = $('stageList');
+  const diagramSvg = $('diagram');
+  const feedbackBanner = $('feedbackBanner');
+  const choicesGrid = $('choicesGrid');
+  const hintBox = $('hintBox');
+
+  function showView(name) {
+    [viewHome, viewPlay, viewResult].forEach(v => v.classList.remove('active'));
+    if (name === 'home') {
+      viewHome.classList.add('active');
+      btnHome.style.display = 'none';
+      stopTimer();
+      renderHome();
+    } else if (name === 'play') {
+      viewPlay.classList.add('active');
+      btnHome.style.display = 'inline-block';
+    } else if (name === 'result') {
+      viewResult.classList.add('active');
+      btnHome.style.display = 'inline-block';
+      stopTimer();
+    }
+  }
+
+  function fmtTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function stopTimer() {
+    if (game.timerHandle) {
+      clearInterval(game.timerHandle);
+      game.timerHandle = null;
+    }
+    if (game.pendingTimer) {
+      clearTimeout(game.pendingTimer);
+      game.pendingTimer = null;
+    }
+  }
+
+  // =========================================================
+  // 5. HOME RENDERING
+  // =========================================================
+  function renderHome() {
+    let clearedCount = 0;
+    let totalStars = 0;
+    STAGE_META.forEach(st => {
+      const rec = saveData.stages[st.id];
+      if (rec && rec.cleared) {
+        clearedCount++;
+        totalStars += rec.stars || 0;
+      }
+    });
+    $('statCleared').textContent = clearedCount + ' / ' + STAGE_META.length;
+    $('statStars').textContent = totalStars + ' / ' + (STAGE_META.length * 3);
+    $('statSolved').textContent = saveData.totalSolved || 0;
+    $('statSnipers').textContent = '⚡' + (saveData.totalSnipers || 0);
+
+    stageList.innerHTML = '';
+    STAGE_META.forEach((st, idx) => {
+      const rec = saveData.stages[st.id];
+      const card = document.createElement('button');
+      card.className = 'stage-card' + (rec && rec.cleared ? ' cleared' : '');
+      const starsStr = rec && rec.stars ? '★'.repeat(rec.stars) + '☆'.repeat(3 - rec.stars) : '';
+      card.innerHTML = `
+        <div class="stage-left">
+          <div class="stage-num">${st.num}</div>
+          <div class="stage-info">
+            <div class="stage-code">${st.code}</div>
+            <div class="stage-name">${st.name}</div>
+            <div class="stage-meta">${st.desc}</div>
+          </div>
+        </div>
+        <div class="stage-right">
+          ${rec && rec.cleared
+            ? `<div class="stage-stars">${starsStr}</div><div class="stage-best">BEST ${fmtTime(rec.bestTime)}</div>`
+            : `<div class="stage-go">START ▶</div>`
+          }
+        </div>
+      `;
+      card.addEventListener('click', () => {
+        AudioFX.tap();
+        startStage(idx);
+      });
+      stageList.appendChild(card);
+    });
+  }
+
+  // =========================================================
+  // 6. GAMEPLAY ENGINE (Auto-Chain + Sniper Shortcut)
+  // =========================================================
+  function startStage(stageIdx) {
+    game.stageIdx = stageIdx;
+    game.questions = buildStageQuestions(stageIdx);
+    game.qIdx = 0;
+    game.attempts = 0;
+    game.corrects = 0;
+    game.snipers = 0;
+    game.elapsedSec = 0;
+    game.startTime = Date.now();
+    game.busy = false;
+    $('hudStageName').textContent = 'STAGE ' + STAGE_META[stageIdx].num + ' // ' + STAGE_META[stageIdx].name;
+    $('hudTimer').textContent = '0:00';
+    stopTimer();
+    game.timerHandle = setInterval(() => {
+      game.elapsedSec = Math.floor((Date.now() - game.startTime) / 1000);
+      $('hudTimer').textContent = fmtTime(game.elapsedSec);
+    }, 250);
+    showView('play');
+    loadQuestion(0);
+  }
+
+  function loadQuestion(qIdx) {
+    game.qIdx = qIdx;
+    game.solvedIds = new Set();
+    game.hintOpen = false;
+    game.beams = [];
+    game.busy = false;
+    hintBox.classList.remove('visible');
+
+    const q = game.questions[qIdx];
+    const unknowns = q.angles.filter(a => !a.known);
+    game.activeId = unknowns.length ? unknowns[0].id : null;
+
+    const dots = $('qDots').children;
+    for (let i = 0; i < dots.length; i++) {
+      dots[i].className = 'q-dot' + (i < qIdx ? ' done' : (i === qIdx ? ' current' : ''));
+    }
+    $('qTitle').textContent = q.title;
+    renderQuestion();
+  }
+
+  function makeChoices(correctVal) {
+    const pool = new Set([correctVal]);
+    const candidates = [
+      correctVal + 10, correctVal - 10,
+      correctVal + 5, correctVal - 5,
+      correctVal + 15, correctVal - 15,
+      180 - correctVal,
+      90 - correctVal,
+      correctVal + 20, correctVal - 20,
+      correctVal + 2, correctVal - 2
+    ].filter(v => v > 5 && v < 178 && v !== correctVal);
+
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+    for (const c of candidates) {
+      if (pool.size >= 4) break;
+      pool.add(c);
+    }
+    let fallback = 10;
+    while (pool.size < 4) {
+      if (!pool.has(fallback)) pool.add(fallback);
+      fallback += 15;
+    }
+    return Array.from(pool).sort((a, b) => a - b);
+  }
+
+  function renderQuestion() {
+    const q = game.questions[game.qIdx];
+    const unknowns = q.angles.filter(a => !a.known);
+    const solvedCount = unknowns.filter(a => game.solvedIds.has(a.id)).length;
+    $('chainBadge').textContent = 'CHAIN ' + solvedCount + '/' + unknowns.length;
+
+    const active = q.angles.find(a => a.id === game.activeId);
+    const hasUnsolvedBeforeGoal = unknowns.some(a => a.label !== '★' && !game.solvedIds.has(a.id));
+    $('sniperTip').style.visibility = hasUnsolvedBeforeGoal ? 'visible' : 'hidden';
+
+    if (active) {
+      const isSniperAim = (active.label === '★' && hasUnsolvedBeforeGoal);
+      const chip = $('targetChip');
+      chip.textContent = active.label;
+      chip.className = 'target-chip' + (isSniperAim ? ' sniper-mode' : '');
+      $('promptMsg').textContent = isSniperAim
+        ? '【一撃狙い】の角度は何度？'
+        : (active.label === '★' ? '（ゴール）の角度は何度？' : 'の角度は何度？');
+
+      hintBox.textContent = active.hint || '';
+      if (game.hintOpen) hintBox.classList.add('visible');
+      else hintBox.classList.remove('visible');
+
+      const opts = makeChoices(active.val);
+      choicesGrid.innerHTML = '';
+      opts.forEach(val => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.textContent = val + '°';
+        btn.addEventListener('click', () => handleChoice(val, btn));
+        choicesGrid.appendChild(btn);
+      });
+    }
+
+    drawDiagram(q, active);
+  }
+
+  let fbTimeout = null;
+  function showFeedback(text, mode) {
+    clearTimeout(fbTimeout);
+    feedbackBanner.textContent = text;
+    feedbackBanner.className = 'feedback-banner show ' + mode;
+    fbTimeout = setTimeout(() => {
+      feedbackBanner.classList.remove('show');
+    }, 1150);
+  }
+
+  function handleChoice(val, btn) {
+    if (game.busy) return;
+    const q = game.questions[game.qIdx];
+    const active = q.angles.find(a => a.id === game.activeId);
+    if (!active) return;
+
+    game.attempts++;
+    if (val === active.val) {
+      game.corrects++;
+      saveData.totalSolved = (saveData.totalSolved || 0) + 1;
+      btn.classList.add('correct');
+      game.hintOpen = false;
+
+      const unknowns = q.angles.filter(a => !a.known);
+      const skipped = unknowns.filter(a => a.id !== active.id && !game.solvedIds.has(a.id));
+
+      // SNIPER SHORTCUT: solved ★ directly while intermediate steps remained!
+      if (active.label === '★' && skipped.length > 0) {
+        game.snipers++;
+        saveData.totalSnipers = (saveData.totalSnipers || 0) + 1;
+        writeSave();
+        AudioFX.sniper();
+        game.solvedIds.add(active.id);
+        game.beams = skipped.map(s => ({ from: active.v, to: s.v, color: '#ffe047' }));
+        skipped.forEach(s => game.solvedIds.add(s.id));
+        showFeedback('⚡ SNIPER BONUS! 一撃クリア！', 'sniper');
+        game.activeId = null;
+        game.busy = true;
+        drawDiagram(q, null);
+        clearTimeout(game.pendingTimer);
+        game.pendingTimer = setTimeout(() => advanceAfterQuestion(), 950);
+        return;
+      }
+
+      game.solvedIds.add(active.id);
+      writeSave();
+
+      // AUTO-CHAIN DOMINO: check if another angle auto-unlocks from this angle!
+      const autoLinked = unknowns.find(a => a.autoChainFrom === active.id && !game.solvedIds.has(a.id));
+      if (autoLinked) {
+        game.solvedIds.add(autoLinked.id);
+        saveData.totalSolved = (saveData.totalSolved || 0) + 1;
+        writeSave();
+        AudioFX.correct(game.solvedIds.size);
+        AudioFX.autoChain();
+        showFeedback('⚡ AUTO CHAIN! ' + (autoLinked.autoReason || '自動連鎖！'), 'ok');
+        const nextAfterAuto = unknowns.find(a => !game.solvedIds.has(a.id));
+        game.beams = [{ from: active.v, to: autoLinked.v, color: '#00ff9d' }];
+        if (nextAfterAuto) game.beams.push({ from: autoLinked.v, to: nextAfterAuto.v, color: '#00f0ff' });
+        game.activeId = nextAfterAuto ? nextAfterAuto.id : null;
+        game.busy = true;
+        drawDiagram(q, nextAfterAuto || null);
+        clearTimeout(game.pendingTimer);
+        game.pendingTimer = setTimeout(() => {
+          game.busy = false;
+          game.beams = [];
+          if (nextAfterAuto) renderQuestion();
+          else advanceAfterQuestion();
+        }, 720);
+        return;
+      }
+
+      const next = unknowns.find(a => !game.solvedIds.has(a.id));
+      if (next) {
+        AudioFX.correct(game.solvedIds.size);
+        showFeedback('CHAIN LOCK! ' + active.label + ' = ' + active.val + '°', 'ok');
+        game.beams = [{ from: active.v, to: next.v, color: '#00ff9d' }];
+        game.activeId = next.id;
+        game.busy = true;
+        drawDiagram(q, next);
+        clearTimeout(game.pendingTimer);
+        game.pendingTimer = setTimeout(() => {
+          game.busy = false;
+          game.beams = [];
+          renderQuestion();
+        }, 520);
+      } else {
+        AudioFX.qClear();
+        showFeedback('COMPLETE! ★ = ' + active.val + '°', 'ok');
+        game.activeId = null;
+        game.busy = true;
+        drawDiagram(q, null);
+        clearTimeout(game.pendingTimer);
+        game.pendingTimer = setTimeout(() => advanceAfterQuestion(), 820);
+      }
+    } else {
+      AudioFX.wrong();
+      btn.classList.add('wrong');
+      showFeedback('MISS — もう一度チェック！', 'ng');
+      setTimeout(() => btn.classList.remove('wrong'), 350);
+    }
+  }
+
+  function advanceAfterQuestion() {
+    if (game.qIdx + 1 < game.questions.length) {
+      loadQuestion(game.qIdx + 1);
+    } else {
+      finishStage();
+    }
+  }
+
+  function finishStage() {
+    stopTimer();
+    AudioFX.stageClear();
+    const sec = Math.max(1, Math.floor((Date.now() - game.startTime) / 1000));
+    const acc = game.attempts > 0 ? Math.round((game.corrects / game.attempts) * 100) : 100;
+
+    let stars = 1;
+    let rank = 'B';
+    let msg = 'ステージクリア！次はミスを減らしてタイム短縮を狙おう。';
+    if (acc === 100 && sec <= 75 && game.snipers >= 1) {
+      stars = 3; rank = 'S+';
+      msg = '驚異のスピード＆一撃スナイプ！完全制覇です。';
+    } else if (acc === 100 && sec <= 75) {
+      stars = 3; rank = 'S';
+      msg = '完璧な連鎖スピード！次は★直接タップの一撃S+も狙ってみよう。';
+    } else if (acc >= 80 && sec <= 110) {
+      stars = 2; rank = 'A';
+      msg = 'ナイス連鎖！もう一歩でノーミス S ランクです。';
+    }
+
+    const st = STAGE_META[game.stageIdx];
+    const prev = saveData.stages[st.id] || {};
+    saveData.stages[st.id] = {
+      cleared: true,
+      stars: Math.max(prev.stars || 0, stars),
+      bestTime: prev.bestTime ? Math.min(prev.bestTime, sec) : sec
+    };
+    writeSave();
+
+    const rankEl = $('resRank');
+    rankEl.textContent = rank;
+    rankEl.className = 'result-rank' + (rank === 'S+' ? ' splus' : '');
+    $('resStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    $('resTime').textContent = fmtTime(sec);
+    $('resAcc').textContent = acc + '%';
+    $('resSnipers').textContent = '⚡' + game.snipers;
+    $('resMsg').textContent = msg;
+
+    const btnNext = $('btnNextStage');
+    if (game.stageIdx + 1 < STAGE_META.length) {
+      btnNext.style.display = 'block';
+      btnNext.textContent = '次のステージ（' + STAGE_META[game.stageIdx + 1].num + '）へ →';
+    } else {
+      btnNext.style.display = 'none';
+    }
+
+    showView('result');
+  }
+
+  // =========================================================
+  // 7. SVG CYBER BLUEPRINT RENDERER (Lightweight Reusable Defs)
+  // =========================================================
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  let svgLayer = null;
+
+  function ensureSvgReady() {
+    if (svgLayer) return;
+    const defs = document.createElementNS(SVG_NS, 'defs');
+    defs.innerHTML = `
+      <filter id="glowCyan" filterUnits="userSpaceOnUse" x="-40" y="-40" width="440" height="315">
+        <feGaussianBlur stdDeviation="2.2" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <filter id="glowStrong" filterUnits="userSpaceOnUse" x="-40" y="-40" width="440" height="315">
+        <feGaussianBlur stdDeviation="3.5" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    `;
+    diagramSvg.appendChild(defs);
+    svgLayer = document.createElementNS(SVG_NS, 'g');
+    diagramSvg.appendChild(svgLayer);
+  }
+
+  function drawDiagram(q, activeAngle) {
+    ensureSvgReady();
+    svgLayer.textContent = '';
+
+    const el = (tag, attrs, parent = svgLayer) => {
+      const node = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      parent.appendChild(node);
+      return node;
+    };
+
+    if (q.dashed) {
+      q.dashed.forEach(([p1, p2]) => {
+        el('line', {
+          x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
+          stroke: 'rgba(255, 170, 0, 0.55)',
+          'stroke-width': 1.8,
+          'stroke-dasharray': '5 5'
+        });
+      });
+    }
+
+    q.lines.forEach(([p1, p2]) => {
+      el('line', {
+        x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
+        stroke: '#00f0ff',
+        'stroke-width': 2.4,
+        'stroke-linecap': 'round',
+        filter: 'url(#glowCyan)'
+      });
+    });
+
+    if (game.hintOpen && activeAngle && activeAngle.hl) {
+      activeAngle.hl.forEach(([p1, p2]) => {
+        el('line', {
+          x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
+          stroke: '#ffaa00',
+          'stroke-width': 4.2,
+          'stroke-linecap': 'round',
+          'stroke-opacity': 0.85,
+          filter: 'url(#glowStrong)'
+        });
+      });
+    }
+
+    if (q.parallels) {
+      q.parallels.forEach(([p, deg]) => {
+        const g = el('g', { transform: `translate(${p.x},${p.y}) rotate(${deg})` });
+        el('polyline', {
+          points: '-5,-5 1,0 -5,5',
+          fill: 'none', stroke: '#00ff9d', 'stroke-width': 2
+        }, g);
+        el('polyline', {
+          points: '1,-5 7,0 1,5',
+          fill: 'none', stroke: '#00ff9d', 'stroke-width': 2
+        }, g);
+      });
+    }
+
+    if (q.ticks) {
+      q.ticks.forEach(([p1, p2, count]) => {
+        const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+        const deg = angOf(p1, p2);
+        const g = el('g', { transform: `translate(${mx},${my}) rotate(${deg})` });
+        const offsets = count === 2 ? [-2.5, 2.5] : [0];
+        offsets.forEach(dx => {
+          el('line', {
+            x1: dx, y1: -6, x2: dx, y2: 6,
+            stroke: '#ff2a85', 'stroke-width': 2.2, 'stroke-linecap': 'round'
+          }, g);
+        });
+      });
+    }
+
+    if (game.beams && game.beams.length) {
+      game.beams.forEach(b => {
+        el('line', {
+          x1: b.from.x, y1: b.from.y,
+          x2: b.to.x, y2: b.to.y,
+          stroke: b.color || '#00ff9d',
+          'stroke-width': 4,
+          'stroke-linecap': 'round',
+          filter: 'url(#glowStrong)',
+          class: 'domino-beam'
+        });
+      });
+    }
+
+    q.angles.forEach(ang => {
+      const a1 = angOf(ang.v, ang.p1);
+      const a2 = angOf(ang.v, ang.p2);
+      let diff = (a2 - a1 + 360) % 360;
+      let start = a1, sweep = diff;
+      if (diff > 180) {
+        start = a2;
+        sweep = 360 - diff;
+      }
+      const end = (start + sweep) % 360;
+      const mid = (start + sweep / 2) % 360;
+
+      const r = ang.r || 28;
+      const sx = ang.v.x + Math.cos(start * DEG) * r;
+      const sy = ang.v.y + Math.sin(start * DEG) * r;
+      const ex = ang.v.x + Math.cos(end * DEG) * r;
+      const ey = ang.v.y + Math.sin(end * DEG) * r;
+      const largeArc = sweep > 180 ? 1 : 0;
+
+      const isSolved = game.solvedIds.has(ang.id);
+      const isActive = activeAngle && activeAngle.id === ang.id;
+
+      let strokeCol = '#00f0ff';
+      let fillCol = 'rgba(0, 240, 255, 0.16)';
+      let textCol = '#e6f7ff';
+      let badgeText = ang.val + '°';
+
+      if (!ang.known) {
+        if (isSolved) {
+          strokeCol = '#00ff9d';
+          fillCol = 'rgba(0, 255, 157, 0.22)';
+          textCol = '#00ff9d';
+          badgeText = ang.val + '°';
+        } else if (isActive) {
+          strokeCol = ang.label === '★' ? '#ffe047' : '#ff2a85';
+          fillCol = ang.label === '★' ? 'rgba(255, 224, 71, 0.25)' : 'rgba(255, 42, 133, 0.28)';
+          textCol = '#ffffff';
+          badgeText = ang.label;
+        } else {
+          strokeCol = '#ffaa00';
+          fillCol = 'rgba(255, 170, 0, 0.16)';
+          textCol = '#ffaa00';
+          badgeText = ang.label;
+        }
+      }
+
+      const g = el('g', { class: (!ang.known && !isSolved) ? 'angle-node' : '' });
+      if (!ang.known && !isSolved) {
+        g.addEventListener('click', () => {
+          if (game.busy || game.activeId === ang.id) return;
+          AudioFX.tap();
+          game.activeId = ang.id;
+          game.hintOpen = false;
+          renderQuestion();
+        });
+      }
+
+      el('path', {
+        d: `M ${ang.v.x} ${ang.v.y} L ${sx} ${sy} A ${r} ${r} 0 ${largeArc} 1 ${ex} ${ey} Z`,
+        fill: fillCol
+      }, g);
+
+      el('path', {
+        d: `M ${sx} ${sy} A ${r} ${r} 0 ${largeArc} 1 ${ex} ${ey}`,
+        fill: 'none',
+        stroke: strokeCol,
+        'stroke-width': isActive ? 3 : 2
+      }, g);
+
+      const labelDist = sweep < 34 ? r + 24 : (sweep < 55 ? r + 16 : r + 13);
+      let lx = ang.v.x + Math.cos(mid * DEG) * labelDist;
+      let ly = ang.v.y + Math.sin(mid * DEG) * labelDist;
+      lx = Math.max(24, Math.min(336, lx));
+      ly = Math.max(18, Math.min(218, ly));
+
+      const bw = badgeText.length >= 4 ? 42 : (badgeText.length === 3 ? 36 : 26);
+      const bh = 22;
+
+      el('rect', {
+        x: lx - bw / 2,
+        y: ly - bh / 2,
+        width: bw,
+        height: bh,
+        rx: 6,
+        fill: isActive ? (ang.label === '★' ? '#3a2d04' : '#3a0822') : '#051226',
+        stroke: strokeCol,
+        'stroke-width': isActive ? 2 : 1.4,
+        class: isActive ? 'pulse-target' : ''
+      }, g);
+
+      const txt = el('text', {
+        x: lx,
+        y: ly + 4.5,
+        'text-anchor': 'middle',
+        fill: textCol,
+        'font-family': 'Consolas, monospace',
+        'font-size': isActive ? '13' : '12',
+        'font-weight': '800'
+      }, g);
+      txt.textContent = badgeText;
+    });
+  }
+
+  // =========================================================
+  // 8. EVENT WIRING
+  // =========================================================
+  btnHome.addEventListener('click', () => {
+    AudioFX.tap();
+    showView('home');
+  });
+
+  btnSound.addEventListener('click', () => {
+    AudioFX.enabled = !AudioFX.enabled;
+    saveData.sound = AudioFX.enabled;
+    writeSave();
+    updateSoundBtn();
+    if (AudioFX.enabled) AudioFX.tap();
+  });
+
+  function updateSoundBtn() {
+    btnSound.textContent = AudioFX.enabled ? '🔊 ON' : '🔇 OFF';
+    btnSound.classList.toggle('muted', !AudioFX.enabled);
+  }
+
+  $('btnHint').addEventListener('click', () => {
+    if (game.busy) return;
+    AudioFX.tap();
+    game.hintOpen = !game.hintOpen;
+    const q = game.questions[game.qIdx];
+    const active = q.angles.find(a => a.id === game.activeId);
+    if (game.hintOpen) hintBox.classList.add('visible');
+    else hintBox.classList.remove('visible');
+    drawDiagram(q, active);
+  });
+
+  $('btnNextStage').addEventListener('click', () => {
+    AudioFX.tap();
+    if (game.stageIdx + 1 < STAGE_META.length) {
+      startStage(game.stageIdx + 1);
+    }
+  });
+
+  $('btnRetryStage').addEventListener('click', () => {
+    AudioFX.tap();
+    startStage(game.stageIdx);
+  });
+
+  $('btnBackHome').addEventListener('click', () => {
+    AudioFX.tap();
+    showView('home');
+  });
+
+  window.addEventListener('load', () => {
+    loadSave();
+    updateSoundBtn();
+    renderHome();
+  });
+})();
+</script>
+</body>
+</html>
