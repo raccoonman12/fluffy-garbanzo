@@ -4,6 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>ANGLE DOMINO // 角度ドミノ</title>
+<meta name="description" content="1ステージ3問・約1分で遊べるトロン風サイバー角度パズル。毎回数値が変わり、自動ドミノ連鎖や一撃スナイプで中学受験定番の図形センスを楽しく鍛えます。">
+<meta name="theme-color" content="#030812">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="角度ドミノ">
+<meta property="og:title" content="ANGLE DOMINO // 角度ドミノ">
+<meta property="og:description" content="1ステージ約1分のトロン風サイバー角度パズル。自動ドミノ連鎖と一撃スナイプで図形問題をゲーム感覚で攻略！">
+<meta property="og:type" content="website">
+<meta property="og:image" content="./ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <style>
   :root {
     --bg-void: #030812;
@@ -26,6 +39,7 @@
     -webkit-tap-highlight-color: transparent;
     user-select: none;
   }
+  button, .angle-node { touch-action: manipulation; }
 
   html, body {
     margin: 0;
@@ -170,12 +184,29 @@
     flex-shrink: 0;
   }
 
+  .brand-emblem {
+    filter: drop-shadow(0 0 6px rgba(0, 240, 255, 0.55));
+    flex-shrink: 0;
+  }
+
   .hero-box::before {
     content: "";
     position: absolute;
     top: 0; left: 0; right: 0;
     height: 2px;
-    background: linear-gradient(90deg, transparent, var(--cyan), var(--magenta), transparent);
+    background: linear-gradient(90deg, transparent, var(--cyan), var(--amber), transparent);
+  }
+
+  .hero-box::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: 9px;
+    background:
+      linear-gradient(90deg, var(--cyan) 10px, transparent 10px) 0 0 / 100% 1.5px no-repeat,
+      linear-gradient(90deg, transparent calc(100% - 10px), var(--amber) calc(100% - 10px)) 0 100% / 100% 1.5px no-repeat;
+    opacity: 0.55;
+    pointer-events: none;
   }
 
   .hero-sub {
@@ -667,11 +698,12 @@
   }
 
   .choice-btn.wrong {
-    border-color: var(--magenta);
-    background: rgba(255, 42, 133, 0.22);
-    color: #ff85bc;
+    border-color: rgba(255, 42, 133, 0.55);
+    background: rgba(255, 42, 133, 0.14);
+    color: rgba(255, 133, 188, 0.65);
     animation: shakeX 0.3s ease;
   }
+  .choice-btn:disabled { cursor: default; opacity: 0.55; }
 
   @keyframes shakeX {
     0%, 100% { transform: translateX(0); }
@@ -807,7 +839,18 @@
   <div class="app-shell">
     <header class="top-bar">
       <div class="brand">
-        <div class="brand-dot"></div>
+        <svg class="brand-emblem" width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
+          <defs>
+            <linearGradient id="embGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#00f0ff"/>
+              <stop offset="100%" stop-color="#ffaa00"/>
+            </linearGradient>
+          </defs>
+          <rect x="1.5" y="1.5" width="29" height="29" rx="7" fill="#061428" stroke="url(#embGrad)" stroke-width="1.6"/>
+          <polygon points="16,6 26,24 6,24" fill="none" stroke="url(#embGrad)" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M 11.5 24 A 5.5 5.5 0 0 0 8.8 19.2" fill="none" stroke="#00f0ff" stroke-width="1.6"/>
+          <circle cx="16" cy="18" r="2" fill="#ffe047"/>
+        </svg>
         <span class="brand-title">ANGLE DOMINO</span>
       </div>
       <div class="top-controls">
@@ -1050,7 +1093,7 @@
               hint: `直線の角度は 180°！ 180° − ${extB}° を計算しよう。`,
               hl: [[A, D], [B, C]] },
             { id: 'a2', v: C, p1: A, p2: B, val: angC, label: '★', r: 28,
-              hint: `三角形の内角の和は 180°！ 180° − ${angA}° − A(${angB}°) で求まるよ。`,
+              hint: `三角形の内角の和は 180°！ 180° − ${angA}° − A で求まるよ。`,
               hl: [[A, C], [B, C], [A, B]] }
           ]
         };
@@ -1083,7 +1126,7 @@
               hint: '向かい合う角（対頂角）は同じ大きさ！ A と同じになるよ。',
               hl: [[A, D], [B, C]] },
             { id: 'a3', v: C, p1: E, p2: D, val: angC, label: '★', r: 22,
-              hint: `右の三角形で 180° − B(${angE}°) − ${angD}° を計算しよう。`,
+              hint: `右の三角形で 180° − B − ${angD}° を計算しよう。`,
               hl: [[C, D], [C, E], [D, E]] }
           ]
         };
@@ -1110,7 +1153,7 @@
               hint: `外角の決まり（スリッパ型）！ ${angA}° ＋ ${angB1}° で A が一発で出るよ。`,
               hl: [[A, B], [B, C], [A, D]] },
             { id: 'a2', v: D, p1: C, p2: B, val: angD, label: '★', r: 24,
-              hint: `右の三角形に注目！ 180° − A(${extC}°) − ${angB2}° を計算しよう。`,
+              hint: `右の三角形に注目！ 180° − A − ${angB2}° を計算しよう。`,
               hl: [[C, D], [B, C], [B, D]] }
           ]
         };
@@ -1176,7 +1219,7 @@
               hint: `点線の平行補助線と下の線で Z字（錯角）！ ${angB}° が移るよ。`,
               hl: [[L2a, B], [P, B], [P, H2]] },
             { id: 'a3', v: P, p1: A, p2: B, val: sum, label: '★', r: 74,
-              hint: `くの字全体の角は A(${angT}°) ＋ B(${angB}°) の足し算！`,
+              hint: 'くの字全体の角は A ＋ B の足し算！',
               hl: [[A, P], [P, B]] }
           ]
         };
@@ -1203,7 +1246,7 @@
               hint: `平行線の Z字（錯角）！ 左上の ${angL}° がそのまま下の角 A に移るよ。`,
               hl: [[L1a, A], [A, B], [B, C]] },
             { id: 'a2', v: C, p1: A, p2: B, val: angC, label: '★', r: 30,
-              hint: `三角形 ABC の内角の和 180° から A(${angL}°) と ${angM}° を引こう！`,
+              hint: `三角形 ABC の内角の和 180° から A と ${angM}° を引こう！`,
               hl: [[A, B], [A, C], [B, C]] }
           ]
         };
@@ -1235,7 +1278,7 @@
               hint: '二等辺三角形のもう片方の底角！ A と同じ大きさになるよ。',
               hl: [[A, B], [A, C], [B, C]] },
             { id: 'a3', v: C, p1: A, p2: D, val: ext, label: '★', r: 28,
-              hint: `直線の角 180° から B(${base}°) を引けばすぐわかるよ！`,
+              hint: '直線の角 180° から B を引けばすぐわかるよ！',
               hl: [[B, D], [A, C]] }
           ]
         };
@@ -1260,10 +1303,10 @@
               hint: `左の三角形は AB＝BC の二等辺三角形！ ${angA}° と同じ大きさだよ。`,
               hl: [[A, B], [B, C]] },
             { id: 'a2', v: B, p1: C, p2: D, val: dbl, label: 'B', r: 30,
-              hint: `左の三角形の外角（スリッパ型）！ ${angA}° ＋ A(${angA}°) で出るよ。`,
+              hint: `左の三角形の外角（スリッパ型）！ ${angA}° ＋ A で出るよ。`,
               hl: [[A, D], [B, C], [A, C]] },
             { id: 'a3', v: D, p1: B, p2: C, val: dbl, label: '★', r: 30,
-              hint: `右の三角形も BC＝CD の二等辺三角形！ B(${dbl}°) と同じ底角だよ。`,
+              hint: '右の三角形も BC＝CD の二等辺三角形！ B と同じ底角だよ。',
               hl: [[B, C], [C, D]] }
           ]
         };
@@ -1288,10 +1331,10 @@
               hl: [[A, B], [B, E], [A, E]] },
             { id: 'a3', v: E, p1: A, p2: B, val: 75, label: 'C', r: 18,
               autoChainFrom: 'a2', autoReason: '隠れ二等辺の底角で自動連鎖！',
-              hint: '二等辺三角形 ABE のもう片方の底角（75°）だよ。',
+              hint: '二等辺三角形 ABE のもう片方の底角！ B と同じ大きさだよ。',
               hl: [[A, B], [B, E], [A, E]] },
             { id: 'a4', v: A, p1: E, p2: D, val: 15, label: '★', r: 44,
-              hint: '正方形の角 90° から B(75°) を引けばゴール！',
+              hint: '正方形の角 90° から B を引けばゴール！',
               hl: [[A, D], [A, B], [A, E]] }
           ]
         };
@@ -1320,7 +1363,7 @@
               hint: `折り返した2つの角は同じ！ (180° − ${g1}°) ÷ 2 を計算しよう。`,
               hl: [[L, R], [P, F1], [P, Q]] },
             { id: 'a2', v: Q, p1: BL, p2: P, val: fold, label: '★', r: 30,
-              hint: `上下の辺は平行！ Z字（錯角）で A(${fold}°) がそのまま移るよ。`,
+              hint: '上下の辺は平行！ Z字（錯角）で A がそのまま移るよ。',
               hl: [[P, R], [P, Q], [BL, Q]] }
           ]
         };
@@ -1372,7 +1415,7 @@
               hint: `折り返した角は元の角と同じ！ ${f}° とぴったり重なるよ。`,
               hl: [[B, C], [B, F], [B, B_fold]] },
             { id: 'a2', v: B, p1: A, p2: B_fold, val: rem, label: '★', r: 34,
-              hint: `長方形の角は 90°！ 90° − ${f}° − A(${f}°) でゴール！`,
+              hint: `長方形の角は 90°！ 90° − ${f}° − A でゴール！`,
               hl: [[A, B], [B, C], [B, B_fold]] }
           ]
         };
@@ -1396,7 +1439,7 @@
               hint: '下の三角形に注目！ 180° − 45° − 30° で求まるよ。',
               hl: [[A, B], [A, P], [B, P]] },
             { id: 'a2', v: P, p1: B, p2: T1, val: 75, label: '★', r: 26,
-              hint: '直線の角 180° − A(105°) でも、外角 45° ＋ 30° でもOK！',
+              hint: '直線の角 180° − A でも、外角 45° ＋ 30° でもOK！',
               hl: [[A, T1], [B, P]] }
           ]
         };
@@ -1416,7 +1459,7 @@
               hint: '三角形の内角の和 180° − 60° − 45° を計算しよう。',
               hl: [[A, B], [A, P], [B, P]] },
             { id: 'a2', v: P, p1: T2, p2: A, val: 105, label: '★', r: 24,
-              hint: '直線 180° − A(75°)（または外角 60° ＋ 45°）！',
+              hint: '直線 180° − A（または外角 60° ＋ 45°）！',
               hl: [[B, T2], [A, P]] }
           ]
         };
@@ -1438,7 +1481,7 @@
               hint: '下の三角形に注目！ 180° − 45° − 60° を計算しよう。',
               hl: [[A, B], [A, P], [B, P]] },
             { id: 'a3', v: P, p1: TopB, p2: B, val: 105, label: '★', r: 26,
-              hint: '直線の角 180° − B(75°) でフィニッシュ！',
+              hint: '直線の角 180° − B でフィニッシュ！',
               hl: [[A, TopB], [B, P]] }
           ]
         };
@@ -1474,7 +1517,7 @@
             hint: `点線をのばした上の三角形の外角！ ${a}° ＋ ${b}° で A が出るよ。`,
             hl: [[Ap, Bp], [Bp, Ep], [Ap, Ep]] },
           { id: 'a2', v: Dp, p1: Bp, p2: Cp, val: total, label: '★', r: 24,
-            hint: `右下の三角形の外角！ A(${extE}°) ＋ ${c}°（3つの角の合計）でゴール！`,
+            hint: `右下の三角形の外角！ A ＋ ${c}°（3つの角の合計）でゴール！`,
             hl: [[Bp, Dp], [Dp, Cp], [Dp, Ep]] }
         ]
       };
@@ -1494,17 +1537,17 @@
         ticks: [[P0, P1, 1], [P1, P2, 1]],
         angles: [
           { id: 'a1', v: P1, p1: P0, p2: P2, val: 108, label: 'A', r: 28,
-            hint: '正五角形の1つの内角は 180° × 3 ÷ 5 ＝ 108°！',
+            hint: '正五角形の1つの内角は 180° × 3 ÷ 5 を計算しよう！',
             hl: [[P0, P1], [P1, P2]] },
           { id: 'a2', v: P0, p1: P1, p2: P2, val: 36, label: 'B', r: 34,
             hint: '二等辺三角形に注目！ (180° − 108°) ÷ 2 を計算しよう。',
             hl: [[P0, P1], [P1, P2], [P0, P2]] },
           { id: 'a3', v: P2, p1: P0, p2: P1, val: 36, label: 'C', r: 32,
             autoChainFrom: 'a2', autoReason: '二等辺の底角で自動連鎖！',
-            hint: '二等辺三角形のもう片方の底角（36°）だよ。',
+            hint: '二等辺三角形のもう片方の底角！ B と同じ大きさだよ。',
             hl: [[P0, P1], [P1, P2], [P0, P2]] },
           { id: 'a4', v: P0, p1: P2, p2: P4, val: 72, label: '★', r: 30,
-            hint: '上の内角 108° から B(36°) を引けばゴール！',
+            hint: '上の内角 A から B を引けばゴール！',
             hl: [[P4, P0], [P0, P1], [P0, P2]] }
         ]
       };
@@ -1527,7 +1570,7 @@
             hint: 'AB＝BE の二等辺三角形！ (180° − 150°) ÷ 2 を計算しよう。',
             hl: [[A, B], [B, E], [A, E]] },
           { id: 'a3', v: A, p1: E, p2: D, val: 75, label: '★', r: 28,
-            hint: '正方形の角 90° から B(15°) を引けば完全クリア！',
+            hint: '正方形の角 90° から B を引けば完全クリア！',
             hl: [[A, D], [A, B], [A, E]] }
         ]
       };
@@ -1548,6 +1591,9 @@
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
           saveData = Object.assign({ stages: {}, totalSolved: 0, totalSnipers: 0, sound: true }, parsed);
+          if (!saveData.stages || typeof saveData.stages !== 'object' || Array.isArray(saveData.stages)) {
+            saveData.stages = {};
+          }
         }
       }
     } catch (e) {}
@@ -1568,6 +1614,7 @@
     activeId: null,
     hintOpen: false,
     startTime: 0,
+    pausedAt: 0,
     elapsedSec: 0,
     timerHandle: null,
     pendingTimer: null,
@@ -1594,6 +1641,8 @@
   const hintBox = $('hintBox');
 
   function showView(name) {
+    clearTimeout(fbTimeout);
+    feedbackBanner.classList.remove('show');
     [viewHome, viewPlay, viewResult].forEach(v => v.classList.remove('active'));
     if (name === 'home') {
       viewHome.classList.add('active');
@@ -1832,14 +1881,14 @@
       writeSave();
 
       // AUTO-CHAIN DOMINO: check if another angle auto-unlocks from this angle!
-      const autoLinked = unknowns.find(a => a.autoChainFrom === active.id && !game.solvedIds.has(a.id));
+      const autoLinked = unknowns.find(a => !game.solvedIds.has(a.id) && (a.autoChainFrom === active.id || active.autoChainFrom === a.id));
       if (autoLinked) {
         game.solvedIds.add(autoLinked.id);
         saveData.totalSolved = (saveData.totalSolved || 0) + 1;
         writeSave();
         AudioFX.correct(game.solvedIds.size);
         AudioFX.autoChain();
-        showFeedback('⚡ AUTO CHAIN! ' + (autoLinked.autoReason || '自動連鎖！'), 'ok');
+        showFeedback('⚡ AUTO CHAIN! ' + (autoLinked.autoReason || active.autoReason || '自動連鎖！'), 'ok');
         const nextAfterAuto = unknowns.find(a => !game.solvedIds.has(a.id));
         game.beams = [{ from: active.v, to: autoLinked.v, color: '#00ff9d' }];
         if (nextAfterAuto) game.beams.push({ from: autoLinked.v, to: nextAfterAuto.v, color: '#00f0ff' });
@@ -1882,8 +1931,8 @@
     } else {
       AudioFX.wrong();
       btn.classList.add('wrong');
+      btn.disabled = true;
       showFeedback('MISS — もう一度チェック！', 'ng');
-      setTimeout(() => btn.classList.remove('wrong'), 350);
     }
   }
 
@@ -2208,10 +2257,23 @@
     showView('home');
   });
 
+  document.addEventListener('visibilitychange', () => {
+    if (!viewPlay.classList.contains('active')) return;
+    if (document.hidden) {
+      game.pausedAt = Date.now();
+    } else if (game.pausedAt) {
+      game.startTime += (Date.now() - game.pausedAt);
+      game.pausedAt = 0;
+    }
+  });
+
   window.addEventListener('load', () => {
     loadSave();
     updateSoundBtn();
     renderHome();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
   });
 })();
 </script>
